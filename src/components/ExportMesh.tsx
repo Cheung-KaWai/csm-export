@@ -7,6 +7,7 @@ import { useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { button, useControls } from "leva";
+import { getTextureAsDataUrl, useShaderBaker } from "three-shader-baker/react";
 
 export const ExportMesh = () => {
   const gl = useThree((state) => state.gl);
@@ -16,7 +17,7 @@ export const ExportMesh = () => {
     tex.anisotropy = gl.capabilities.getMaxAnisotropy();
   });
   const meshRef = useRef<Mesh>(null);
-
+  const { bake } = useShaderBaker();
   const uniforms = useMemo(() => {
     return {
       uSideColor: new Uniform(new Color(1, 0, 0)),
@@ -50,7 +51,7 @@ export const ExportMesh = () => {
         uniforms.uThreshold.value = value;
       },
     },
-    export: button(() => {
+    "export mesh": button(() => {
       if (!meshRef.current) {
         console.error("Mesh ref is not available");
         return;
@@ -80,6 +81,26 @@ export const ExportMesh = () => {
         },
         { binary: true }
       );
+    }),
+    "bake texture": button(() => {
+      if (!meshRef.current) {
+        console.error("Mesh ref is not available");
+        return;
+      }
+      const fbos = bake();
+      const targetFbo = fbos[meshRef.current.uuid];
+
+      // Your resulting texture
+      const dataUrl = getTextureAsDataUrl(gl, targetFbo);
+
+      // Download the baked texture
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = "baked-texture.png";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      console.log("Baked texture downloaded successfully");
     }),
   });
 
