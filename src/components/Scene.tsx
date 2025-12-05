@@ -6,7 +6,7 @@ export const Scene = () => {
   return (
     <Canvas>
       <CameraControls />
-      <Environment preset="warehouse" />
+      <Environment preset="warehouse" environmentIntensity={2} />
       <ExportMesh />
     </Canvas>
   );

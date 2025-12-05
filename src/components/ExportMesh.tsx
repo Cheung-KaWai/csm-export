@@ -1,10 +1,12 @@
-import { Color, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Uniform } from "three";
+import { Color, Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Uniform } from "three";
+import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import CustomShaderMaterial from "three-custom-shader-material";
 import vertexShader from "../shaders/vertex.glsl";
 import fragmentShader from "../shaders/fragment.glsl";
 import { useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { button, useControls } from "leva";
 
 export const ExportMesh = () => {
   const gl = useThree((state) => state.gl);
@@ -13,17 +15,77 @@ export const ExportMesh = () => {
     tex.wrapS = tex.wrapT = RepeatWrapping;
     tex.anisotropy = gl.capabilities.getMaxAnisotropy();
   });
+  const meshRef = useRef<Mesh>(null);
 
-  const uniforms = useMemo(
-    () => ({
+  const uniforms = useMemo(() => {
+    return {
       uSideColor: new Uniform(new Color(1, 0, 0)),
       uScale: new Uniform(0.5),
+      uThreshold: new Uniform(0),
+    };
+  }, []);
+
+  useControls({
+    secondColor: {
+      value: "#f5c795",
+      onChange: (value) => {
+        uniforms.uSideColor.value = new Color(value);
+      },
+    },
+    scale: {
+      value: 0.2,
+      min: 0.1,
+      max: 0.5,
+      step: 0.1,
+      onChange: (value) => {
+        uniforms.uScale.value = value;
+      },
+    },
+    threshold: {
+      value: 0,
+      min: -2,
+      max: 2,
+      step: 0.01,
+      onChange: (value) => {
+        uniforms.uThreshold.value = value;
+      },
+    },
+    export: button(() => {
+      if (!meshRef.current) {
+        console.error("Mesh ref is not available");
+        return;
+      }
+
+      const exporter = new GLTFExporter();
+      exporter.parse(
+        meshRef.current,
+        (result) => {
+          if (result instanceof ArrayBuffer) {
+            const blob = new Blob([result], { type: "application/octet-stream" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "mesh.glb";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            console.log("Mesh exported successfully as GLB");
+          } else {
+            console.error("Export failed: Expected binary format but got JSON");
+          }
+        },
+        (error) => {
+          console.error("Error exporting mesh:", error);
+        },
+        { binary: true }
+      );
     }),
-    []
-  );
+  });
+
   return (
-    <mesh>
-      <sphereGeometry args={[2, 32, 32]} />
+    <mesh ref={meshRef}>
+      <sphereGeometry args={[2, 128, 128]} />
       <CustomShaderMaterial
         baseMaterial={MeshStandardMaterial}
         map={map}

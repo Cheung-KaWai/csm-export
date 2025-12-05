@@ -3,6 +3,7 @@ varying vec3 vWorldNormal;
 
 uniform float uScale;
 uniform vec3 uSideColor;
+uniform float uThreshold;
 
 void main() {
   // Sample texture from three orthogonal planes
@@ -29,7 +30,7 @@ void main() {
   csm_DiffuseColor = color;
 
   // apply second layer of color on the bottom side
-  if(vWorldPosition.y < 0.0) {
+  if(vWorldPosition.y < uThreshold) {
     csm_DiffuseColor = vec4(uSideColor, 1.0);
   }
 }
